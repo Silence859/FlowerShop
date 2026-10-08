@@ -8,9 +8,9 @@ namespace FlowerShop
     {
         private const string Host = "localhost";
         private const int Port = 5432;
-        private const string Database = "flower shop";
+        private const string Database = "flower";
         private const string User = "postgres";
-        private const string Password = "Pos1d1mUk0ostra";
+        private const string Password = "SHAPI8642";
 
         public static string ConnectionString =>
             $"Host={Host};Port={Port};Database={Database};Username={User};Password={Password}";
