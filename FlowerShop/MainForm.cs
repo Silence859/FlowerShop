@@ -1283,17 +1283,37 @@ namespace FlowerShop
                         return;
                     }
 
+                    int currentShopId = Session.ShopId ?? 1;
+
+                    var freeSlotsCount = Convert.ToInt64(Db.Scalar(
+                        "SELECT COUNT(*) FROM find_free_slot(@s, 30, NOW())",
+                        new NpgsqlParameter("s", currentShopId)));
+
+                    int? targetShopId = currentShopId;
+
+                    if (freeSlotsCount < 3)
+                    {
+                        using var dlg = new AlternativesDialog(currentShopId, 30);
+                        var res = dlg.ShowDialog(this);
+
+                        if (dlg.UserCancelled)
+                            return;
+
+                        if (dlg.SelectedShopId.HasValue)
+                            targetShopId = dlg.SelectedShopId.Value;
+                    }
+
                     using var conn = Db.Open();
                     using var tx = conn.BeginTransaction();
 
                     int newOrderId;
                     using (var cmd = new NpgsqlCommand(
-    @"INSERT INTO orders (customer_id, shop_id, created_at, order_type, status, special_wishes, total)
-      VALUES (@c, @s, NOW(), @t::order_type_enum, 'new'::order_status, @w, 0)
-      RETURNING order_id", conn, tx))
+                        @"INSERT INTO orders (customer_id, shop_id, created_at, order_type, status, special_wishes, total)
+              VALUES (@c, @s, NOW(), @t::order_type_enum, 'new'::order_status, @w, 0)
+              RETURNING order_id", conn, tx))
                     {
                         cmd.Parameters.AddWithValue("c", customerId);
-                        cmd.Parameters.AddWithValue("s", Session.ShopId ?? 1);
+                        cmd.Parameters.AddWithValue("s", targetShopId.Value);
                         cmd.Parameters.AddWithValue("t", cbType.SelectedItem.ToString());
                         cmd.Parameters.AddWithValue("w", string.IsNullOrWhiteSpace(txtWishes.Text) ? (object)DBNull.Value : txtWishes.Text);
                         newOrderId = Convert.ToInt32(cmd.ExecuteScalar());
@@ -1303,7 +1323,7 @@ namespace FlowerShop
                     {
                         using var cmd = new NpgsqlCommand(
                             @"INSERT INTO order_item (order_id, product_id, quantity, price)
-                      VALUES (@o, @p, @q, @pr)", conn, tx);
+                  VALUES (@o, @p, @q, @pr)", conn, tx);
                         cmd.Parameters.AddWithValue("o", newOrderId);
                         cmd.Parameters.AddWithValue("p", pid);
                         cmd.Parameters.AddWithValue("q", qty);
@@ -1312,7 +1332,12 @@ namespace FlowerShop
                     }
 
                     tx.Commit();
-                    MessageBox.Show($"Заказ №{newOrderId} создан!");
+
+                    if (targetShopId != currentShopId)
+                        MessageBox.Show($"Заказ №{newOrderId} создан в другом магазине (ID {targetShopId})!");
+                    else
+                        MessageBox.Show($"Заказ №{newOrderId} создан!");
+
                     form.Close();
                     LoadOrders();
                 }
