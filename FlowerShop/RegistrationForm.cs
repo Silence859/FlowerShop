@@ -7,160 +7,23 @@ namespace FlowerShop
 {
     public partial class RegistrationForm : Form
     {
+
         private TextBox txtFullName, txtPhone, txtEmail, txtLogin, txtPassword, txtPasswordConfirm;
-        private ComboBox cbCity;
-        private Label lblError;
         private Button btnRegister;
 
         public RegistrationForm()
         {
             InitializeComponent();
-            BuildUI();
+            LoadCities();
+
         }
 
-        private void BuildUI()
+        private void LoadCities()
         {
-            Text = "Регистрация продавца";
-            Size = new Size(560, 580);
-            StartPosition = FormStartPosition.CenterParent;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false; MinimizeBox = false;
-            BackColor = Color.White;
-
-            Controls.Add(new Label
-            {
-                Text = "🌸 Регистрация продавца",
-                Left = 0,
-                Top = 15,
-                Width = 560,
-                Height = 30,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 14, FontStyle.Bold),
-                ForeColor = Color.FromArgb(46, 84, 130)
-            });
-
-            Controls.Add(new Label
-            {
-                Text = "После регистрации аккаунт будет активирован менеджером",
-                Left = 0,
-                Top = 48,
-                Width = 560,
-                Height = 20,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 9, FontStyle.Italic),
-                ForeColor = Color.Gray
-            });
-
-            int y = 85;
-            txtFullName = AddField("ФИО *:", ref y);
-            txtPhone = AddField("Телефон *:", ref y);
-            Controls.Add(new Label
-            {
-                Text = "11 цифр, без пробелов (например, 79161234567)",
-                Left = 170,
-                Top = y - 15,
-                Width = 350,
-                Height = 15,
-                Font = new Font("Segoe UI", 8, FontStyle.Italic),
-                ForeColor = Color.Gray
-            });
-            txtEmail = AddField("Email:", ref y);
-
-            Controls.Add(new Label
-            {
-                Text = "Город *:",
-                Left = 30,
-                Top = y + 5,
-                Width = 130,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold)
-            });
-            cbCity = new ComboBox
-            {
-                Left = 170,
-                Top = y,
-                Width = 350,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 10)
-            };
             var cityDt = Db.Query("SELECT city_id, name FROM city ORDER BY name");
             cbCity.DataSource = cityDt;
             cbCity.DisplayMember = "name";
             cbCity.ValueMember = "city_id";
-            Controls.Add(cbCity);
-            y += 40;
-
-            txtLogin = AddField("Логин *:", ref y);
-            txtPassword = AddField("Пароль *:", ref y, isPassword: true);
-            txtPasswordConfirm = AddField("Повтор пароля *:", ref y, isPassword: true);
-
-            lblError = new Label
-            {
-                Left = 30,
-                Top = y,
-                Width = 490,
-                Height = 40,
-                ForeColor = Color.Red,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                Visible = false
-            };
-            Controls.Add(lblError);
-            y += 45;
-
-            btnRegister = new Button
-            {
-                Text = "Зарегистрироваться",
-                Left = 170,
-                Top = y,
-                Width = 200,
-                Height = 38,
-                BackColor = Color.FromArgb(76, 175, 80),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 10, FontStyle.Bold)
-            };
-            btnRegister.FlatAppearance.BorderSize = 0;
-            btnRegister.Click += BtnRegister_Click;
-            Controls.Add(btnRegister);
-
-            var btnCancel = new Button
-            {
-                Text = "Отмена",
-                Left = 380,
-                Top = y,
-                Width = 140,
-                Height = 38,
-                BackColor = Color.FromArgb(220, 220, 220),
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 10)
-            };
-            btnCancel.Click += (_, _) => Close();
-            Controls.Add(btnCancel);
-
-            AcceptButton = btnRegister;
-            CancelButton = btnCancel;
-        }
-
-        private TextBox AddField(string label, ref int y, bool isPassword = false)
-        {
-            Controls.Add(new Label
-            {
-                Text = label,
-                Left = 30,
-                Top = y + 5,
-                Width = 130,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold)
-            });
-            var tb = new TextBox
-            {
-                Left = 170,
-                Top = y,
-                Width = 350,
-                Font = new Font("Segoe UI", 10),
-                PasswordChar = isPassword ? '●' : '\0'
-            };
-            Controls.Add(tb);
-            y += 40;
-            return tb;
         }
 
         private void BtnRegister_Click(object sender, EventArgs e)
@@ -246,6 +109,16 @@ namespace FlowerShop
         {
             lblError.Text = msg;
             lblError.Visible = true;
+        }
+
+        private void label5_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void RegistrationForm_Load(object sender, EventArgs e)
+        {
+
         }
     }
 }

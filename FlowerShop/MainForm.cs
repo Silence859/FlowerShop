@@ -65,13 +65,13 @@ namespace FlowerShop
 
             var lblHello = new Label
             {
-                Text = $"👤 {Session.FullName}   |   Роль: {Session.RoleName}" +
+                Text = $"{Session.FullName}   |   Роль: {Session.RoleName}" +
                        (Session.ShopId.HasValue ? $"   |   Магазин №{Session.ShopId}" : ""),
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 11, FontStyle.Bold),
                 Dock = DockStyle.Left,
-                AutoSize = false,
-                Width = 800,
+                AutoSize = true,
+                
                 TextAlign = ContentAlignment.MiddleLeft
             };
             topPanel.Controls.Add(lblHello);
@@ -153,7 +153,7 @@ namespace FlowerShop
             var filterPanel = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 90,
+                Height = 110,
                 BackColor = Color.White,
                 Padding = new Padding(10)
             };
@@ -244,7 +244,7 @@ namespace FlowerShop
             chkOnlyAvailable = new CheckBox
             {
                 Text = "Только доступные",
-                Left = 870,
+                Left = 860,
                 Top = 14,
                 Width = 160,
                 Height = 22,
@@ -3088,6 +3088,11 @@ namespace FlowerShop
             {
                 MessageBox.Show("Ошибка загрузки заявок: " + ex.Message);
             }
+        }
+
+        private void MainForm_Load(object sender, EventArgs e)
+        {
+
         }
     }
 }
