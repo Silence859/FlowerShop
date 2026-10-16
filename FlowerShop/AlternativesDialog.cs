@@ -83,7 +83,7 @@ namespace FlowerShop
             dgvSlots.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             dgvSlots.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(230, 240, 250);
             dgvSlots.DataSource = Db.Query(
-                "SELECT free_start AS \"Начало\", free_end AS \"Окончание\" FROM find_free_slot(@s, @d, NOW())",
+                "SELECT free_start AS \"Начало\", free_end AS \"Окончание\" FROM find_free_slot(@s, @d, NOW()::timestamp)",
                 new NpgsqlParameter("s", _shopId),
                 new NpgsqlParameter("d", _durationMin));
             Controls.Add(dgvSlots);
@@ -142,7 +142,7 @@ namespace FlowerShop
             dgvShops.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             dgvShops.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(230, 240, 250);
             dgvShops.DataSource = Db.Query(
-                "SELECT alt_shop_id AS \"ID\", alt_address AS \"Адрес\", free_slots AS \"Свободных слотов\" FROM find_alternative_shop(@s, NOW())",
+                "SELECT alt_shop_id AS \"ID\", alt_address AS \"Адрес\", free_slots AS \"Свободных слотов\" FROM find_alternative_shop(@s, NOW()::timestamp)",
                 new NpgsqlParameter("s", _shopId));
             Controls.Add(dgvShops);
 

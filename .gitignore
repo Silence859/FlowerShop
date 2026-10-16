@@ -17,3 +17,6 @@ _ReSharper*/
 
 # Rider
 .idea/
+
+# Local DB credentials — не коммитим
+appsettings.json

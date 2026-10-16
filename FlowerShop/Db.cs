@@ -1,19 +1,57 @@
 ﻿using Npgsql;
 using System;
 using System.Data;
+using System.IO;
+using System.Text.Json;
 
 namespace FlowerShop
 {
     public static class Db
     {
-        private const string Host = "localhost";
-        private const int Port = 5432;
-        private const string Database = "flower";
-        private const string User = "postgres";
-        private const string Password = "SHAPI8642";
+        private static string? _connectionString;
 
-        public static string ConnectionString =>
-            $"Host={Host};Port={Port};Database={Database};Username={User};Password={Password}";
+        public static string ConnectionString
+        {
+            get
+            {
+                if (_connectionString == null)
+                    _connectionString = BuildConnectionString();
+                return _connectionString;
+            }
+        }
+
+        private static string BuildConnectionString()
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException(
+                    "Файл appsettings.json не найден.\n\n" +
+                    "Создайте его в папке проекта по образцу appsettings.example.json " +
+                    "и укажите свои параметры подключения к PostgreSQL.",
+                    path);
+            }
+
+            try
+            {
+                var json = File.ReadAllText(path);
+                var doc = JsonDocument.Parse(json);
+                var db = doc.RootElement.GetProperty("Database");
+
+                var host = db.GetProperty("Host").GetString();
+                var port = db.GetProperty("Port").GetInt32();
+                var name = db.GetProperty("Name").GetString();
+                var user = db.GetProperty("User").GetString();
+                var pwd = db.GetProperty("Password").GetString();
+
+                return $"Host={host};Port={port};Database={name};Username={user};Password={pwd}";
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Не удалось прочитать appsettings.json: " + ex.Message, ex);
+            }
+        }
 
         public static NpgsqlConnection Open()
         {

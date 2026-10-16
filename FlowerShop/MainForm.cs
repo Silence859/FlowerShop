@@ -9,6 +9,7 @@ namespace FlowerShop
 {
     public partial class MainForm : Form
     {
+        private DataGridView dgvPending;
         private DataGridView dgvProducts;
         private ComboBox cbCategory;
         private TextBox txtSearch;
@@ -1284,17 +1285,16 @@ namespace FlowerShop
                     }
 
                     int currentShopId = Session.ShopId ?? 1;
+                    int? targetShopId = currentShopId;
 
                     var freeSlotsCount = Convert.ToInt64(Db.Scalar(
-                        "SELECT COUNT(*) FROM find_free_slot(@s, 30, NOW())",
+                        "SELECT COUNT(*) FROM find_free_slot(@s, 30, NOW()::timestamp)",
                         new NpgsqlParameter("s", currentShopId)));
-
-                    int? targetShopId = currentShopId;
 
                     if (freeSlotsCount < 3)
                     {
                         using var dlg = new AlternativesDialog(currentShopId, 30);
-                        var res = dlg.ShowDialog(this);
+                        dlg.ShowDialog(this);
 
                         if (dlg.UserCancelled)
                             return;
@@ -1334,7 +1334,7 @@ namespace FlowerShop
                     tx.Commit();
 
                     if (targetShopId != currentShopId)
-                        MessageBox.Show($"Заказ №{newOrderId} создан в другом магазине (ID {targetShopId})!");
+                        MessageBox.Show($"Заказ №{newOrderId} создан в другом магазине!");
                     else
                         MessageBox.Show($"Заказ №{newOrderId} создан!");
 
@@ -2913,7 +2913,7 @@ namespace FlowerShop
 
             panel.Controls.Add(headerPanel);
 
-            var dgvPending = new DataGridView
+            dgvPending = new DataGridView
             {
                 Name = "dgvPending",
                 Dock = DockStyle.Top,
@@ -3079,9 +3079,9 @@ namespace FlowerShop
         }
         private void LoadPendingSellers()
         {
+            if (dgvPending == null) return;
             try
             {
-                var dgvPending = (DataGridView)Controls.Find("dgvPending", true)[0];
                 var dt = Db.Query(@"
             SELECT au.app_user_id AS ""ID"",
                    au.employee_id AS ""EmployeeID"",
@@ -3113,11 +3113,6 @@ namespace FlowerShop
             {
                 MessageBox.Show("Ошибка загрузки заявок: " + ex.Message);
             }
-        }
-
-        private void MainForm_Load(object sender, EventArgs e)
-        {
-
         }
     }
 }
