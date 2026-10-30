@@ -1033,7 +1033,7 @@ namespace FlowerShop
                     }
                     try
                     {
-                        Db.Execute("UPDATE orders SET status = @st WHERE order_id = @id",
+                        Db.Execute("UPDATE orders SET status = @st::order_status WHERE order_id = @id",
                             new NpgsqlParameter("st", cbNewStatus.SelectedItem.ToString()),
                             new NpgsqlParameter("id", _selectedOrderId.Value));
                         MessageBox.Show("Статус обновлён");

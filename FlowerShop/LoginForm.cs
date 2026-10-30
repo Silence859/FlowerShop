@@ -12,7 +12,7 @@ namespace FlowerShop
         public LoginForm()
         {
             InitializeComponent();
-            txtPassword.PasswordChar = '?';
+            txtPassword.PasswordChar = '*';
             AcceptButton = btnLogin;
             btnRegister.Click += (_, _) => new RegistrationForm().ShowDialog(this);
         }
