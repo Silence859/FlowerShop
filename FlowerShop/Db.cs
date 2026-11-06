@@ -57,6 +57,13 @@ namespace FlowerShop
         {
             var conn = new NpgsqlConnection(ConnectionString);
             conn.Open();
+
+            if (!string.IsNullOrEmpty(Session.Login))
+            {
+                using var cmd = new NpgsqlCommand($"SET ROLE {Session.Login};", conn);
+                cmd.ExecuteNonQuery();
+            }
+
             return conn;
         }
 

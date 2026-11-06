@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
+using System.Text;
 using System.Windows.Forms;
 using Npgsql;
 
@@ -213,7 +214,7 @@ namespace FlowerShop
                 Top = 12,
                 Width = 90,
                 Maximum = 1000000,
-                Minimum = 0,
+                Minimum = 100,
                 DecimalPlaces = 0,
                 Font = new Font("Segoe UI", 9)
             };
@@ -269,7 +270,7 @@ namespace FlowerShop
             {
                 cbCategory.SelectedIndex = 0;
                 txtSearch.Text = "";
-                numMinPrice.Value = 0;
+                numMinPrice.Value = 100;
                 numMaxPrice.Value = 0;
                 chkOnlyAvailable.Checked = false;
             };
@@ -940,6 +941,16 @@ namespace FlowerShop
             };
             dgvOrders.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             dgvOrders.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(230, 240, 250);
+
+            dgvOrders.CellFormatting += (s, e) =>
+            {
+                string colName = dgvOrders.Columns[e.ColumnIndex].Name;
+                if ((colName == "Тип" || colName == "Статус") && e.Value != null)
+                {
+                    e.Value = TranslateValue(e.Value.ToString());
+                }
+            };
+
             dgvOrders.SelectionChanged += (_, _) => LoadSelectedOrderItems();
             split.Panel1.Controls.Add(dgvOrders);
 
@@ -1216,8 +1227,17 @@ namespace FlowerShop
                 Width = 200,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
-            cbType.Items.AddRange(new object[] { "pickup", "delivery" });
-            cbType.SelectedIndex = 0;
+
+            var typeDt = new DataTable();
+            typeDt.Columns.Add("code", typeof(string));
+            typeDt.Columns.Add("display", typeof(string));
+
+            typeDt.Rows.Add("pickup", "Самовывоз (pickup)");
+            typeDt.Rows.Add("delivery", "Доставка (delivery)");
+
+            cbType.DataSource = typeDt;
+            cbType.DisplayMember = "display";
+            cbType.ValueMember = "code";
 
             var lblWishes = new Label { Text = "Пожелания:", Left = 15, Top = 100, Width = 100 };
             var txtWishes = new TextBox { Left = 120, Top = 97, Width = 440, Height = 60, Multiline = true };
@@ -1309,12 +1329,14 @@ namespace FlowerShop
                     int newOrderId;
                     using (var cmd = new NpgsqlCommand(
                         @"INSERT INTO orders (customer_id, shop_id, created_at, order_type, status, special_wishes, total)
-              VALUES (@c, @s, NOW(), @t::order_type_enum, 'new'::order_status, @w, 0)
-              RETURNING order_id", conn, tx))
+                  VALUES (@c, @s, NOW(), @t::order_type_enum, 'new'::order_status, @w, 0)
+                  RETURNING order_id", conn, tx))
                     {
                         cmd.Parameters.AddWithValue("c", customerId);
                         cmd.Parameters.AddWithValue("s", targetShopId.Value);
-                        cmd.Parameters.AddWithValue("t", cbType.SelectedItem.ToString());
+
+                        cmd.Parameters.AddWithValue("t", cbType.SelectedValue.ToString());
+
                         cmd.Parameters.AddWithValue("w", string.IsNullOrWhiteSpace(txtWishes.Text) ? (object)DBNull.Value : txtWishes.Text);
                         newOrderId = Convert.ToInt32(cmd.ExecuteScalar());
                     }
@@ -1323,7 +1345,7 @@ namespace FlowerShop
                     {
                         using var cmd = new NpgsqlCommand(
                             @"INSERT INTO order_item (order_id, product_id, quantity, price)
-                  VALUES (@o, @p, @q, @pr)", conn, tx);
+                      VALUES (@o, @p, @q, @pr)", conn, tx);
                         cmd.Parameters.AddWithValue("o", newOrderId);
                         cmd.Parameters.AddWithValue("p", pid);
                         cmd.Parameters.AddWithValue("q", qty);
@@ -1495,6 +1517,15 @@ namespace FlowerShop
             };
             dgvMaterials.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             dgvMaterials.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(230, 240, 250);
+
+            dgvMaterials.CellFormatting += (s, e) =>
+            {
+                if (dgvMaterials.Columns[e.ColumnIndex].Name == "Тип" && e.Value != null)
+                {
+                    e.Value = TranslateValue(e.Value.ToString());
+                }
+            };
+
             dgvMaterials.SelectionChanged += (_, _) => LoadSelectedMaterialBatches();
             dgvMaterials.CellDoubleClick += (_, e) =>
             {
@@ -1627,16 +1658,16 @@ namespace FlowerShop
                     shopFilter = s;
 
                 var sql = @"
-    SELECT m.material_id AS ""ID"",
-           m.name        AS ""Название"",
-           m.type::text  AS ""Тип"",
-           m.unit        AS ""Ед."",
-           m.expiration_date AS ""Срок годн."",
-           ms.shop_id    AS ""Магазин"",
-           COALESCE(ms.quantity, 0) AS ""Остаток""
-    FROM material m
-    LEFT JOIN material_stock ms ON ms.material_id = m.material_id
-    WHERE 1=1";
+            SELECT m.material_id AS ""ID"",
+                   m.name        AS ""Название"",
+                   m.type::text  AS ""Тип"",
+                   m.unit        AS ""Ед."",
+                   m.expiration_date AS ""Срок годн., дн"",
+                   ms.shop_id    AS ""Магазин"",
+                   COALESCE(ms.quantity, 0) || ' ' || m.unit AS ""Остаток""
+            FROM material m
+            LEFT JOIN material_stock ms ON ms.material_id = m.material_id
+            WHERE 1=1";
 
                 var parameters = new List<NpgsqlParameter>();
 
@@ -1661,7 +1692,7 @@ namespace FlowerShop
 
                 foreach (DataGridViewColumn col in dgvMaterials.Columns)
                 {
-                    if (col.Name.Contains(",") || col.Name.Contains("₽"))
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(col.Name, @"^[\w\s]+$"))
                         col.SortMode = DataGridViewColumnSortMode.NotSortable;
                 }
             }
@@ -2142,8 +2173,7 @@ namespace FlowerShop
 
             try
             {
-                using var writer = new System.IO.StreamWriter(sfd.FileName,
-                    false, new System.Text.UTF8Encoding(true));
+                using var writer = new StreamWriter(sfd.FileName, false, new UTF8Encoding(true));
 
                 var headers = new List<string>();
                 foreach (DataGridViewColumn col in dgvReport.Columns)
@@ -2163,14 +2193,20 @@ namespace FlowerShop
                     writer.WriteLine(string.Join(";", cells));
                 }
 
-                MessageBox.Show($"Отчёт сохранён:\n{sfd.FileName}\n\nОткрыть сейчас?",
-                    "Готово", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                var result = MessageBox.Show(
+                    $"Отчёт успешно сохранён:\n{sfd.FileName}\n\nЖелаете открыть его сейчас?",
+                    "Экспорт завершён",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
 
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                if (result == DialogResult.Yes)
                 {
-                    FileName = sfd.FileName,
-                    UseShellExecute = true
-                });
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = sfd.FileName,
+                        UseShellExecute = true
+                    });
+                }
             }
             catch (Exception ex)
             {
@@ -2279,6 +2315,21 @@ namespace FlowerShop
             btnAdd.FlatAppearance.BorderSize = 0;
             btnAdd.Click += (_, _) => AddEmployeeDialog();
             filterPanel.Controls.Add(btnAdd);
+            var btnFire = new Button
+            {
+                Text = "Уволить",
+                Left = 405,
+                Top = 50,
+                Width = 150,
+                Height = 28,
+                BackColor = Color.FromArgb(200, 60, 60),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold)
+            };
+            btnFire.FlatAppearance.BorderSize = 0;
+            btnFire.Click += (_, _) => FireEmployee();
+            filterPanel.Controls.Add(btnFire);
 
             panel.Controls.Add(filterPanel);
 
@@ -2296,6 +2347,15 @@ namespace FlowerShop
             };
             dgvEmployees.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             dgvEmployees.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(230, 240, 250);
+
+            dgvEmployees.CellFormatting += (s, e) =>
+            {
+                if (dgvEmployees.Columns[e.ColumnIndex].Name == "Должность" && e.Value != null)
+                {
+                    e.Value = TranslateValue(e.Value.ToString());
+                }
+            };
+
             dgvEmployees.SelectionChanged += (_, _) => LoadEmployeeShops();
             panel.Controls.Add(dgvEmployees);
             dgvEmployees.BringToFront();
@@ -2345,7 +2405,8 @@ namespace FlowerShop
                     WHERE es.employee_id = e.employee_id) AS ""Магазинов""
             FROM employee e
             JOIN city c ON c.city_id = e.city_id
-            WHERE 1=1";
+            LEFT JOIN app_user au ON au.employee_id = e.employee_id
+            WHERE (au.is_active = TRUE OR au.app_user_id IS NULL)";
 
                 var parameters = new List<NpgsqlParameter>();
 
@@ -2450,7 +2511,7 @@ namespace FlowerShop
                 Top = 265,
                 Width = 340,
                 Maximum = 10000000,
-                Minimum = 0,
+                Minimum = 10000,
                 DecimalPlaces = 2,
                 Value = 50000
             };
@@ -2862,6 +2923,37 @@ namespace FlowerShop
 
             form.ShowDialog();
         }
+        private void FireEmployee()
+        {
+            if (dgvEmployees == null || dgvEmployees.SelectedRows.Count == 0)
+            {
+                MessageBox.Show("Выберите сотрудника для увольнения");
+                return;
+            }
+
+            int employeeId = Convert.ToInt32(dgvEmployees.SelectedRows[0].Cells["ID"].Value);
+            string fullName = dgvEmployees.SelectedRows[0].Cells["ФИО"].Value.ToString();
+
+            if (MessageBox.Show($"Вы уверены, что хотите уволить сотрудника {fullName}?\nОн потеряет доступ к системе.",
+                "Увольнение", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
+
+            try
+            {
+                Db.Execute("UPDATE app_user SET is_active = FALSE WHERE employee_id = @id",
+                    new NpgsqlParameter("id", employeeId));
+
+                Db.Execute("DELETE FROM employee_shop WHERE employee_id = @id",
+                    new NpgsqlParameter("id", employeeId));
+
+                MessageBox.Show("Сотрудник уволен и заблокирован.");
+                LoadEmployees();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка увольнения: " + ex.Message);
+            }
+        }
 
 
         private Control BuildVerificationTab()
@@ -3113,6 +3205,40 @@ namespace FlowerShop
             {
                 MessageBox.Show("Ошибка загрузки заявок: " + ex.Message);
             }
+        }
+
+
+        private string TranslateValue(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+
+            return value switch
+            {
+                "admin" => "Администратор",
+                "analyst" => "Аналитик",
+                "manager" => "Менеджер",
+                "florist" => "Флорист",
+                "seller" => "Продавец",
+                "courier" => "Курьер",
+
+                "flower" => "Цветы",
+                "greenery" => "Зелень",
+                "packaging" => "Упаковка",
+                "ribbon" => "Ленты",
+                "foam" => "Пена",
+
+                "new" => "Новый",
+                "assembling" => "В сборке",
+                "ready" => "Готов",
+                "delivering" => "В доставке",
+                "done" => "Завершён",
+                "cancelled" => "Отменён",
+
+                "pickup" => "Самовывоз",
+                "delivery" => "Доставка",
+
+                _ => value
+            };
         }
     }
 }
